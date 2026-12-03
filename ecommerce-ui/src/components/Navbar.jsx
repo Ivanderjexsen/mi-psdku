@@ -1,6 +1,6 @@
 
- // Menu navigasi dan pemilih user.
- // Belum ada login, jadi user dipilih manual.
+// Menu navigasi dan pemilih user.
+// Belum ada login, jadi user dipilih manual.
 
 import { Link, NavLink } from 'react-router-dom'
 
@@ -9,11 +9,14 @@ const USERS = [1, 2, 3, 4, 5]
 export default function Navbar({ userId, onUserChange }) {
   return (
     <header className="navbar">
+      {/* Logo */}
       <Link to="/" className="navbar-brand">
         GOODSPACE
       </Link>
 
+      {/* Menu navigasi */}
       <nav className="navbar-links" aria-label="Navigasi utama">
+        {/* Menu Produk */}
         <NavLink to="/" end className="navbar-link">
           <svg
             aria-hidden="true"
@@ -30,6 +33,7 @@ export default function Navbar({ userId, onUserChange }) {
           <span>Produk</span>
         </NavLink>
 
+        {/* Menu Keranjang */}
         <NavLink to="/cart" className="navbar-link">
           <svg
             aria-hidden="true"
@@ -46,8 +50,29 @@ export default function Navbar({ userId, onUserChange }) {
           </svg>
           <span>Keranjang</span>
         </NavLink>
+
+        {/* Menu Pesanan */}
+        <NavLink to="/orders" className="navbar-link">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M8 4h8a2 2 0 0 1 2 2v14H6V6a2 2 0 0 1 2-2Z" />
+            <path d="M9 4V2h6v2" />
+            <path d="M9 10h6" />
+            <path d="M9 14h6" />
+            <path d="M9 18h3" />
+          </svg>
+          <span>Pesanan</span>
+        </NavLink>
       </nav>
 
+      {/* Pemilih user */}
       <label className="user">
         User ID
         <select

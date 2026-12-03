@@ -1,11 +1,17 @@
 
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { getCartDetail } from '../api/aggregate'
 import { clearCart, removeCartItem, updateCartItem } from '../api/cartApi'
+import { createOrder } from '../api/orderApi'
 import AsyncView from '../components/AsyncView'
 import { useAsync } from '../hooks/useAsync'
 import { describeError, formatRupiah } from '../utils/format'
 
 export default function CartPage({ userId }) {
+  const navigate = useNavigate()
+  const [checkoutLoading, setCheckoutLoading] = useState(false)
+
   const { loading, data, error, reload } = useAsync(
     () => getCartDetail(userId),
     [userId],
@@ -61,6 +67,35 @@ export default function CartPage({ userId }) {
       () => clearCart(userId),
       'Keranjang berhasil dikosongkan.',
     )
+  }
+
+  async function handleCheckout() {
+    if (!data?.items?.length) {
+      window.alert('Keranjang masih kosong.')
+      return
+    }
+
+    const confirmed = window.confirm(
+      `Buat pesanan sekarang dengan total ${formatRupiah(data.totalPrice)}?`,
+    )
+
+    if (!confirmed) return
+
+    try {
+      setCheckoutLoading(true)
+
+      const order = await createOrder({
+        user_id: Number(userId),
+      })
+
+      window.alert('Pesanan berhasil dibuat.')
+
+      navigate(`/orders/${order.id}`)
+    } catch (err) {
+      window.alert(describeError(err))
+    } finally {
+      setCheckoutLoading(false)
+    }
   }
 
   return (
@@ -124,7 +159,7 @@ export default function CartPage({ userId }) {
                                 type="button"
                                 className="quantity-btn"
                                 onClick={() => handleQuantityChange(item, -1)}
-                                disabled={quantity <= 1}
+                                disabled={quantity <= 1 || checkoutLoading}
                                 aria-label={`Kurangi jumlah ${item.product.name}`}
                               >
                                 −
@@ -138,7 +173,10 @@ export default function CartPage({ userId }) {
                                 type="button"
                                 className="quantity-btn"
                                 onClick={() => handleQuantityChange(item, 1)}
-                                disabled={hasStockLimit && quantity >= stock}
+                                disabled={
+                                  (hasStockLimit && quantity >= stock) ||
+                                  checkoutLoading
+                                }
                                 aria-label={`Tambah jumlah ${item.product.name}`}
                               >
                                 +
@@ -150,6 +188,7 @@ export default function CartPage({ userId }) {
                             className="cart-delete"
                             type="button"
                             onClick={() => handleRemove(item)}
+                            disabled={checkoutLoading}
                           >
                             Hapus
                           </button>
@@ -163,12 +202,24 @@ export default function CartPage({ userId }) {
                   Total: <strong>{formatRupiah(data.totalPrice)}</strong>
                 </p>
 
-                <button
-                  type="button"
-                  onClick={handleClearCart}
-                >
-                  Kosongkan keranjang
-                </button>
+                <div className="cart-checkout-actions">
+                  <button
+                    type="button"
+                    onClick={handleCheckout}
+                    disabled={checkoutLoading || !data.items.length}
+                  >
+                    {checkoutLoading ? 'Memproses Pesanan...' : 'Checkout'}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="cart-clear-button"
+                    onClick={handleClearCart}
+                    disabled={checkoutLoading}
+                  >
+                    Kosongkan keranjang
+                  </button>
+                </div>
               </>
             )}
           </>

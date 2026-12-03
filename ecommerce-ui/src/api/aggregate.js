@@ -1,28 +1,17 @@
+
+import { request } from './http.js';
 import { getCart } from './cartApi.js';
-import { getProduct, getProducts } from './productApi.js';
+import { getProduct } from './productApi.js';
 import { getProductReviews } from './reviewApi.js';
 
-// Mengambil daftar produk beserta rating masing-masing.
+// Mengambil daftar produk beserta rating melalui API Gateway.
 export async function getProductsWithRating() {
-  const products = await getProducts();
-
-  return Promise.all(
-    products.map(async (product) => {
-      try {
-        const { summary } = await getProductReviews(product.id);
-
-        return {
-          ...product,
-          rating: summary,
-        };
-      } catch {
-        return {
-          ...product,
-          rating: null,
-        };
-      }
-    }),
+  const response = await request(
+    import.meta.env.VITE_PRODUCT_URL,
+    '/catalog',
   );
+
+  return response.data;
 }
 
 // Mengambil detail produk beserta review.

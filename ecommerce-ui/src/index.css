@@ -1413,3 +1413,397 @@ tr:last-child td {
     font-size: 13px;
   }
 }
+
+
+/* ==============================
+   CHECKOUT
+============================== */
+
+.cart-checkout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.cart-checkout-actions button {
+  min-height: 42px;
+}
+
+.cart-checkout-actions .cart-clear-button {
+  color: var(--danger);
+  background: var(--white);
+  border-color: #fecaca;
+}
+
+.cart-checkout-actions .cart-clear-button:hover:not(:disabled) {
+  color: var(--white);
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+@media (max-width: 480px) {
+  .cart-checkout-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cart-checkout-actions button {
+    width: 100%;
+  }
+}
+
+
+/* ========================================
+   GOODSPACE - ORDER PAGE REDESIGN
+======================================== */
+
+.order-page {
+  width: 100%;
+  max-width: 1050px;
+  margin: 0 auto;
+  padding: 36px 0 60px;
+  color: var(--text);
+}
+
+.order-page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+  gap: 16px;
+}
+
+.order-page-heading h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.7px;
+}
+
+.order-page-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Riwayat pesanan */
+
+.order-list {
+  display: grid;
+  gap: 18px;
+}
+
+.order-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 22px 24px;
+  box-shadow: 0 4px 15px rgba(15, 23, 42, 0.04);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.order-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.order-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.order-card-header strong {
+  display: block;
+  font-size: 16px;
+}
+
+.order-card-header p {
+  margin: 7px 0 0;
+  font-size: 13px;
+}
+
+.order-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 90px;
+  padding: 7px 13px;
+  border-radius: 30px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.order-status.pending {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.order-status.paid {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.order-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 18px;
+}
+
+.order-card-footer > div {
+  display: grid;
+  gap: 7px;
+}
+
+.order-card-footer .muted {
+  font-size: 12px;
+}
+
+.order-card-footer strong {
+  font-size: 19px;
+  color: var(--text);
+}
+
+.order-detail-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--primary);
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+
+.order-detail-link:hover {
+  background: var(--primary-dark);
+  color: white;
+}
+
+/* Pesanan kosong */
+
+.order-empty {
+  padding: 55px 20px;
+  text-align: center;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.order-empty p {
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+
+.order-empty a {
+  display: inline-block;
+  padding: 11px 20px;
+  border-radius: 9px;
+  background: var(--primary);
+  color: white;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+/* Detail pesanan */
+
+.order-detail-card {
+  padding: 28px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 5px 20px rgba(15, 23, 42, 0.05);
+}
+
+.order-detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.order-detail-header h2 {
+  margin: 7px 0 0;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.order-information {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.order-information > div {
+  display: grid;
+  gap: 8px;
+}
+
+.order-information span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.order-information strong {
+  font-size: 14px;
+}
+
+.order-detail-card h3 {
+  margin: 26px 0 18px;
+  font-size: 17px;
+}
+
+.order-items {
+  display: grid;
+  gap: 0;
+}
+
+.order-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.order-item > div {
+  display: grid;
+  gap: 7px;
+}
+
+.order-item strong {
+  font-size: 14px;
+}
+
+.order-item p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.order-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 22px;
+  padding: 20px;
+  background: #f8fafc;
+  border-radius: 12px;
+}
+
+.order-total span {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.order-total strong {
+  color: var(--primary);
+  font-size: 23px;
+  font-weight: 800;
+}
+
+/* Tombol pembayaran */
+
+.order-pay-button {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 22px;
+  border: none;
+  border-radius: 10px;
+  background: var(--primary);
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.order-pay-button:hover:not(:disabled) {
+  background: var(--primary-dark);
+}
+
+.order-pay-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.order-paid-message {
+  margin-top: 22px;
+  padding: 15px;
+  text-align: center;
+  background: #ecfdf5;
+  color: #047857;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Responsif */
+
+@media (max-width: 600px) {
+  .order-page {
+    padding: 24px 0 40px;
+  }
+
+  .order-page-heading h1 {
+    font-size: 23px;
+  }
+
+  .order-card,
+  .order-detail-card {
+    padding: 18px;
+  }
+
+  .order-card-header {
+    align-items: flex-start;
+  }
+
+  .order-card-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .order-card-footer .order-detail-link {
+    width: 100%;
+  }
+
+  .order-information {
+    grid-template-columns: 1fr;
+  }
+
+  .order-detail-header h2 {
+    font-size: 22px;
+  }
+
+  .order-item {
+    align-items: flex-start;
+  }
+
+  .order-item > strong {
+    text-align: right;
+  }
+
+  .order-total {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

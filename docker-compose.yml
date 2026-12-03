@@ -148,6 +148,25 @@ services:
       sh -c "php artisan migrate --force &&
              apache2-foreground"
 
+    
+  
+  gateway:
+    build: ./gateway
+    ports:
+      - "8080:8080"
+    environment:
+      PRODUCT_URL: http://product-service:3000
+      CART_URL: http://cart-service:3001
+      REVIEW_URL: http://review-service:3002
+      ORDER_URL: http://order-service:80
+    depends_on:
+      - product-service
+      - cart-service
+      - review-service
+      - order-service
+
+
+
 volumes:
   review-db-data:
   product-db-data:
