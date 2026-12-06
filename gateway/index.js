@@ -1,6 +1,9 @@
+
 import express from 'express'
 import cors from 'cors'
-import { createProxyMiddleware } from 'http-proxy-middleware'
+import { createProxyMiddleware, fixRequestBody } from 'http-proxy-middleware'
+import { authenticate, login, rejectUnauthenticated } from './auth.js'
+import { authorize } from './policy.js'
 
 const PORT = process.env.PORT ?? 8080
 
@@ -13,6 +16,30 @@ const ORDER_URL = process.env.ORDER_URL ?? 'http://localhost:3003'
 const app = express()
 
 app.use(cors())
+
+// ========================================
+// AUTENTIKASI
+// ========================================
+
+// Login dijawab oleh Gateway sendiri
+app.post('/auth/login', express.json(), login)
+
+// Endpoint profil pengguna
+app.get('/auth/me', authenticate, (req, res) => {
+    if (!req.user) {
+        return rejectUnauthenticated(req, res)
+    }
+
+    res.json({
+        message: 'Berhasil mengambil profil',
+        data: req.user
+    })
+})
+
+// Semua request lainnya harus melewati autentikasi
+// dan pemeriksaan aturan akses.
+app.use(authenticate)
+app.use(authorize)
 
 // ========================================
 // AGGREGATION: PRODUK BESERTA RATING
@@ -71,6 +98,24 @@ app.get('/catalog', async (req, res) => {
 })
 
 // ========================================
+// MENERUSKAN IDENTITAS KE MICROSERVICE
+// ========================================
+
+function forwardIdentity(proxyReq, req) {
+    proxyReq.removeHeader('authorization')
+    proxyReq.removeHeader('x-user-id')
+    proxyReq.removeHeader('x-user-role')
+
+    if (req.user) {
+        proxyReq.setHeader('X-User-Id', String(req.user.id))
+        proxyReq.setHeader('X-User-Role', req.user.role)
+    }
+
+    // Mengirim ulang body jika sudah dibaca Gateway
+    fixRequestBody(proxyReq, req)
+}
+
+// ========================================
 // PROXY ROUTING KE MICROSERVICES
 // ========================================
 
@@ -82,12 +127,35 @@ const routes = {
 }
 
 for (const [path, target] of Object.entries(routes)) {
-    app.use(createProxyMiddleware({
-        target,
-        changeOrigin: true,
-        pathFilter: path
-    }))
+    app.use(
+        createProxyMiddleware({
+            target,
+            changeOrigin: true,
+            pathFilter: path,
+            on: {
+                proxyReq: forwardIdentity
+            }
+        })
+    )
 }
+
+// ========================================
+// MENANGANI ERROR
+// ========================================
+
+app.use((error, req, res, next) => {
+    if (error.type === 'entity.parse.failed') {
+        return res.status(400).json({
+            message: 'Body request harus berupa JSON yang valid'
+        })
+    }
+
+    console.error(error)
+
+    res.status(500).json({
+        message: 'Terjadi kesalahan di gateway'
+    })
+})
 
 // ========================================
 // MENJALANKAN API GATEWAY
