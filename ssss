@@ -1,0 +1,288 @@
+[1mdiff --git a/gateway/index.js b/gateway/index.js[m
+[1mindex 871159d..0bf4c3c 100644[m
+[1m--- a/gateway/index.js[m
+[1m+++ b/gateway/index.js[m
+[36m@@ -1,9 +1,19 @@[m
+ [m
+ import express from 'express'[m
+ import cors from 'cors'[m
+[31m-import { createProxyMiddleware, fixRequestBody } from 'http-proxy-middleware'[m
+[31m-import { authenticate, login, rejectUnauthenticated } from './auth.js'[m
+[32m+[m[32mimport {[m
+[32m+[m[32m  createProxyMiddleware,[m
+[32m+[m[32m  fixRequestBody,[m
+[32m+[m[32m} from 'http-proxy-middleware'[m
+[32m+[m
+[32m+[m[32mimport {[m
+[32m+[m[32m  authenticate,[m
+[32m+[m[32m  login,[m
+[32m+[m[32m  rejectUnauthenticated,[m
+[32m+[m[32m} from './auth.js'[m
+[32m+[m
+ import { authorize } from './policy.js'[m
+[32m+[m[32mimport rateLimit from 'express-rate-limit'[m
+ [m
+ const PORT = process.env.PORT ?? 8080[m
+ [m
+[36m@@ -15,25 +25,37 @@[m [mconst ORDER_URL = process.env.ORDER_URL ?? 'http://localhost:3003'[m
+ [m
+ const app = express()[m
+ [m
+[32m+[m[32m// Middleware utama[m
+ app.use(cors())[m
+[32m+[m[32mapp.use(express.json())[m
+ [m
+ // ========================================[m
+ // AUTENTIKASI[m
+ // ========================================[m
+ [m
+[32m+[m[32mconst loginLimiter = rateLimit({[m
+[32m+[m[32m  windowMs: 60 * 1000,[m
+[32m+[m[32m  limit: 10,[m
+[32m+[m[32m  standardHeaders: 'draft-8',[m
+[32m+[m[32m  legacyHeaders: false,[m
+[32m+[m[32m  message: {[m
+[32m+[m[32m    message: 'Terlalu banyak percobaan login, silakan coba lagi dalam satu menit',[m
+[32m+[m[32m  },[m
+[32m+[m[32m})[m
+[32m+[m
+ // Login dijawab oleh Gateway sendiri[m
+[31m-app.post('/auth/login', express.json(), login)[m
+[32m+[m[32mapp.post('/auth/login', loginLimiter, login)[m
+ [m
+ // Endpoint profil pengguna[m
+ app.get('/auth/me', authenticate, (req, res) => {[m
+[31m-    if (!req.user) {[m
+[31m-        return rejectUnauthenticated(req, res)[m
+[31m-    }[m
+[31m-[m
+[31m-    res.json({[m
+[31m-        message: 'Berhasil mengambil profil',[m
+[31m-        data: req.user[m
+[31m-    })[m
+[32m+[m[32m  if (!req.user) {[m
+[32m+[m[32m    return rejectUnauthenticated(req, res)[m
+[32m+[m[32m  }[m
+[32m+[m
+[32m+[m[32m  res.json({[m
+[32m+[m[32m    message: 'Berhasil mengambil profil',[m
+[32m+[m[32m    data: req.user,[m
+[32m+[m[32m  })[m
+ })[m
+ [m
+ // Semua request lainnya harus melewati autentikasi[m
+[36m@@ -46,55 +68,54 @@[m [mapp.use(authorize)[m
+ // ========================================[m
+ [m
+ app.get('/catalog', async (req, res) => {[m
+[31m-    try {[m
+[31m-        const productResponse = await fetch(`${PRODUCT_URL}/products`)[m
+[32m+[m[32m  try {[m
+[32m+[m[32m    const productResponse = await fetch(`${PRODUCT_URL}/products`)[m
+[32m+[m
+[32m+[m[32m    if (!productResponse.ok) {[m
+[32m+[m[32m      return res.status(502).json({[m
+[32m+[m[32m        message: 'Product service mengembalikan error',[m
+[32m+[m[32m      })[m
+[32m+[m[32m    }[m
+ [m
+[31m-        if (!productResponse.ok) {[m
+[31m-            return res.status(502).json({[m
+[31m-                message: 'Product service mengembalikan error'[m
+[31m-            })[m
+[32m+[m[32m    const { data: products } = await productResponse.json()[m
+[32m+[m
+[32m+[m[32m    const catalog = await Promise.all([m
+[32m+[m[32m      products.map(async (product) => {[m
+[32m+[m[32m        try {[m
+[32m+[m[32m          const reviewResponse = await fetch([m
+[32m+[m[32m            `${REVIEW_URL}/reviews/product/${product.id}`,[m
+[32m+[m[32m          )[m
+[32m+[m
+[32m+[m[32m          if (!reviewResponse.ok) {[m
+[32m+[m[32m            throw new Error('Review service error')[m
+[32m+[m[32m          }[m
+[32m+[m
+[32m+[m[32m          const { data } = await reviewResponse.json()[m
+[32m+[m
+[32m+[m[32m          return {[m
+[32m+[m[32m            ...product,[m
+[32m+[m[32m            rating: data.summary,[m
+[32m+[m[32m          }[m
+[32m+[m[32m        } catch {[m
+[32m+[m[32m          return {[m
+[32m+[m[32m            ...product,[m
+[32m+[m[32m            rating: null,[m
+[32m+[m[32m          }[m
+         }[m
+[32m+[m[32m      }),[m
+[32m+[m[32m    )[m
+ [m
+[31m-        const { data: products } = await productResponse.json()[m
+[31m-[m
+[31m-        const catalog = await Promise.all([m
+[31m-            products.map(async (product) => {[m
+[31m-                try {[m
+[31m-                    const reviewResponse = await fetch([m
+[31m-                        `${REVIEW_URL}/reviews/product/${product.id}`[m
+[31m-                    )[m
+[31m-[m
+[31m-                    if (!reviewResponse.ok) {[m
+[31m-                        throw new Error('Review service error')[m
+[31m-                    }[m
+[31m-[m
+[31m-                    const { data } = await reviewResponse.json()[m
+[31m-[m
+[31m-                    return {[m
+[31m-                        ...product,[m
+[31m-                        rating: data.summary[m
+[31m-                    }[m
+[31m-                } catch {[m
+[31m-                    return {[m
+[31m-                        ...product,[m
+[31m-                        rating: null[m
+[31m-                    }[m
+[31m-                }[m
+[31m-            })[m
+[31m-        )[m
+[31m-[m
+[31m-        res.json({[m
+[31m-            message: 'Berhasil mengambil katalog',[m
+[31m-            data: catalog[m
+[31m-        })[m
+[31m-[m
+[31m-    } catch (error) {[m
+[31m-        console.error('Catalog error:', error.message)[m
+[31m-[m
+[31m-        res.status(503).json({[m
+[31m-            message: 'Product service tidak dapat dihubungi'[m
+[31m-        })[m
+[31m-    }[m
+[32m+[m[32m    res.json({[m
+[32m+[m[32m      message: 'Berhasil mengambil katalog',[m
+[32m+[m[32m      data: catalog,[m
+[32m+[m[32m    })[m
+[32m+[m[32m  } catch (error) {[m
+[32m+[m[32m    console.error('Catalog error:', error.message)[m
+[32m+[m
+[32m+[m[32m    res.status(503).json({[m
+[32m+[m[32m      message: 'Product service tidak dapat dihubungi',[m
+[32m+[m[32m    })[m
+[32m+[m[32m  }[m
+ })[m
+ [m
+ // ========================================[m
+[36m@@ -102,17 +123,21 @@[m [mapp.get('/catalog', async (req, res) => {[m
+ // ========================================[m
+ [m
+ function forwardIdentity(proxyReq, req) {[m
+[31m-    proxyReq.removeHeader('authorization')[m
+[31m-    proxyReq.removeHeader('x-user-id')[m
+[31m-    proxyReq.removeHeader('x-user-role')[m
+[31m-[m
+[31m-    if (req.user) {[m
+[31m-        proxyReq.setHeader('X-User-Id', String(req.user.id))[m
+[31m-        proxyReq.setHeader('X-User-Role', req.user.role)[m
+[31m-    }[m
+[31m-[m
+[31m-    // Mengirim ulang body jika sudah dibaca Gateway[m
+[31m-    fixRequestBody(proxyReq, req)[m
+[32m+[m[32m  // Hapus header identitas dari request awal[m
+[32m+[m[32m  proxyReq.removeHeader('authorization')[m
+[32m+[m[32m  proxyReq.removeHeader('x-user-id')[m
+[32m+[m[32m  proxyReq.removeHeader('x-user-role')[m
+[32m+[m[32m  proxyReq.removeHeader('x-user-name')[m
+[32m+[m
+[32m+[m[32m  // Teruskan identitas hasil verifikasi JWT[m
+[32m+[m[32m  if (req.user) {[m
+[32m+[m[32m    proxyReq.setHeader('X-User-Id', String(req.user.id))[m
+[32m+[m[32m    proxyReq.setHeader('X-User-Role', String(req.user.role))[m
+[32m+[m[32m    proxyReq.setHeader('X-User-Name', String(req.user.name))[m
+[32m+[m[32m  }[m
+[32m+[m
+[32m+[m[32m  // Kirim ulang body JSON yang sudah dibaca Gateway[m
+[32m+[m[32m  fixRequestBody(proxyReq, req)[m
+ }[m
+ [m
+ // ========================================[m
+[36m@@ -120,23 +145,23 @@[m [mfunction forwardIdentity(proxyReq, req) {[m
+ // ========================================[m
+ [m
+ const routes = {[m
+[31m-    '/products': PRODUCT_URL,[m
+[31m-    '/carts': CART_URL,[m
+[31m-    '/reviews': REVIEW_URL,[m
+[31m-    '/orders': ORDER_URL,[m
+[32m+[m[32m  '/products': PRODUCT_URL,[m
+[32m+[m[32m  '/carts': CART_URL,[m
+[32m+[m[32m  '/reviews': REVIEW_URL,[m
+[32m+[m[32m  '/orders': ORDER_URL,[m
+ }[m
+ [m
+ for (const [path, target] of Object.entries(routes)) {[m
+[31m-    app.use([m
+[31m-        createProxyMiddleware({[m
+[31m-            target,[m
+[31m-            changeOrigin: true,[m
+[31m-            pathFilter: path,[m
+[31m-            on: {[m
+[31m-                proxyReq: forwardIdentity[m
+[31m-            }[m
+[31m-        })[m
+[31m-    )[m
+[32m+[m[32m  app.use([m
+[32m+[m[32m    createProxyMiddleware({[m
+[32m+[m[32m      target,[m
+[32m+[m[32m      changeOrigin: true,[m
+[32m+[m[32m      pathFilter: path,[m
+[32m+[m[32m      on: {[m
+[32m+[m[32m        proxyReq: forwardIdentity,[m
+[32m+[m[32m      },[m
+[32m+[m[32m    }),[m
+[32m+[m[32m  )[m
+ }[m
+ [m
+ // ========================================[m
+[36m@@ -144,17 +169,17 @@[m [mfor (const [path, target] of Object.entries(routes)) {[m
+ // ========================================[m
+ [m
+ app.use((error, req, res, next) => {[m
+[31m-    if (error.type === 'entity.parse.failed') {[m
+[31m-        return res.status(400).json({[m
+[31m-            message: 'Body request harus berupa JSON yang valid'[m
+[31m-        })[m
+[31m-    }[m
+[32m+[m[32m  if (error.type === 'entity.parse.failed') {[m
+[32m+[m[32m    return res.status(400).json({[m
+[32m+[m[32m      message: 'Body request harus berupa JSON yang valid',[m
+[32m+[m[32m    })[m
+[32m+[m[32m  }[m
+ [m
+[31m-    console.error(error)[m
+[32m+[m[32m  console.error('Gateway error:', error)[m
+ [m
+[31m-    res.status(500).json({[m
+[31m-        message: 'Terjadi kesalahan di gateway'[m
+[31m-    })[m
+[32m+[m[32m  res.status(500).json({[m
+[32m+[m[32m    message: 'Terjadi kesalahan di gateway',[m
+[32m+[m[32m  })[m
+ })[m
+ [m
+ // ========================================[m
+[36m@@ -162,10 +187,10 @@[m [mapp.use((error, req, res, next) => {[m
+ // ========================================[m
+ [m
+ app.listen(PORT, (error) => {[m
+[31m-    if (error) {[m
+[31m-        console.error(`Gateway gagal berjalan: ${error.message}`)[m
+[31m-        process.exit(1)[m
+[31m-    }[m
+[32m+[m[32m  if (error) {[m
+[32m+[m[32m    console.error(`Gateway gagal berjalan: ${error.message}`)[m
+[32m+[m[32m    process.exit(1)[m
+[32m+[m[32m  }[m
+ [m
+[31m-    console.log(`Gateway di http://localhost:${PORT}`)[m
+[32m+[m[32m  console.log(`Gateway di http://localhost:${PORT}`)[m
+ })[m

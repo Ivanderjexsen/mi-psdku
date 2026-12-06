@@ -1,4 +1,3 @@
-
 FROM node:22-alpine
 
 WORKDIR /app
@@ -7,8 +6,8 @@ COPY package*.json ./
 
 RUN npm ci --omit=dev
 
-COPY . .
+COPY *.js ./
 
 EXPOSE 8080
 
-CMD ["node", "--env-file=.env", "index.js"]
+CMD ["node", "index.js"]

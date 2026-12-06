@@ -1,5 +1,5 @@
 
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 
 function SearchIcon() {
@@ -21,9 +21,46 @@ function CartIcon() {
   )
 }
 
+function LoginIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M10 17l5-5-5-5" />
+      <path d="M15 12H3" />
+      <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+    </svg>
+  )
+}
+
+
+function LogoutIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M10 17l5-5-5-5" />
+      <path d="M15 12H3" />
+      <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+    </svg>
+  )
+}
+
+
 export default function Navbar() {
   const { user, logout } = useAuth()
+  const location = useLocation()
   const navigate = useNavigate()
+  const isProductActive =
+    (location.pathname === '/' && location.hash === '#produk') ||
+    location.pathname.startsWith('/products/')
 
   function handleLogout() {
     logout()
@@ -38,11 +75,23 @@ export default function Navbar() {
         </Link>
 
         <nav className="gs-nav-links" aria-label="Navigasi utama">
-          <NavLink to="/" end className="gs-nav-link">
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) =>
+              isActive && location.hash !== '#produk'
+                ? 'gs-nav-link active'
+                : 'gs-nav-link'
+            }
+          >
             Beranda
           </NavLink>
 
-          <a href="/#produk" className="gs-nav-link">
+          <a
+            href="/#produk"
+            className={`gs-nav-link${isProductActive ? ' active' : ''}`}
+            aria-current={isProductActive ? 'page' : undefined}
+          >
             Produk
           </a>
 
@@ -56,40 +105,36 @@ export default function Navbar() {
             href="/#cari-produk"
             className="gs-icon-link"
             aria-label="Cari produk"
+            title="Cari produk"
           >
             <SearchIcon />
           </a>
-
-          {user ? (
-            <div className="gs-auth-user">
-              <span className="gs-auth-name">
-                {user.name}
-                {user.role === 'admin' && (
-                  <span className="gs-auth-role">Admin</span>
-                )}
-              </span>
-
-              <button
-                type="button"
-                className="gs-logout-button"
-                onClick={handleLogout}
-              >
-                Keluar
-              </button>
-            </div>
-          ) : (
-            <Link to="/login" className="gs-login-link">
-              Masuk
-            </Link>
-          )}
 
           <NavLink
             to="/cart"
             className="gs-cart-link"
             aria-label="Keranjang belanja"
+            title="Keranjang"
           >
             <CartIcon />
           </NavLink>
+
+          {user ? (
+            <button
+              type="button"
+              className="gs-logout-button"
+              onClick={handleLogout}
+              aria-label="Keluar"
+              title="Keluar"
+            >
+              <LogoutIcon />
+            </button>
+          ) : (
+            <Link to="/login" className="gs-login-link">
+              <LoginIcon />
+              <span>Masuk</span>
+            </Link>
+          )}
         </div>
       </div>
     </header>
