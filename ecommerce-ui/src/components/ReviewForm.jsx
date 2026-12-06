@@ -5,6 +5,7 @@ import { describeError } from '../utils/format'
 
 export default function ReviewForm({ productId, userId, onCreated }) {
   const [rating, setRating] = useState(5)
+  const [hoverRating, setHoverRating] = useState(0)
   const [comment, setComment] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
@@ -27,8 +28,8 @@ export default function ReviewForm({ productId, userId, onCreated }) {
 
       setComment('')
       setRating(5)
+      setHoverRating(0)
 
-      // Beri tahu halaman detail bahwa ulasan berhasil dibuat.
       onCreated?.()
     } catch (err) {
       setError(err)
@@ -38,29 +39,49 @@ export default function ReviewForm({ productId, userId, onCreated }) {
   }
 
   return (
-    <form className="form" onSubmit={handleSubmit}>
+    <form className="form gs-review-form" onSubmit={handleSubmit}>
       <h3>Tulis Ulasan</h3>
 
-      <label>
-        Rating
-        <select
-          value={rating}
-          onChange={(e) => setRating(Number(e.target.value))}
-          disabled={submitting}
+      <div className="gs-rating-field">
+        <span className="gs-rating-label">Rating</span>
+
+        <div
+          className="gs-rating-stars"
+          onMouseLeave={() => setHoverRating(0)}
+          role="group"
+          aria-label="Pilih rating dari satu sampai lima bintang"
         >
-          {[5, 4, 3, 2, 1].map((n) => (
-            <option key={n} value={n}>
-              {n} bintang
-            </option>
-          ))}
-        </select>
-      </label>
+          {[1, 2, 3, 4, 5].map((star) => {
+            const active = star <= (hoverRating || rating)
+
+            return (
+              <button
+                key={star}
+                type="button"
+                className={`gs-rating-star ${active ? 'active' : ''}`}
+                onClick={() => setRating(star)}
+                onMouseEnter={() => setHoverRating(star)}
+                disabled={submitting}
+                aria-label={`${star} bintang`}
+                aria-pressed={rating === star}
+              >
+                ★
+              </button>
+            )
+          })}
+        </div>
+
+        <span className="gs-rating-hint">
+          {rating} dari 5 bintang
+        </span>
+      </div>
 
       <label>
         Komentar
         <textarea
           rows="3"
           maxLength="1000"
+          placeholder="Bagaimana pengalaman Anda dengan produk ini?"
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           disabled={submitting}

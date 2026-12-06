@@ -1,4 +1,3 @@
-
 import { Link } from 'react-router-dom'
 import { formatRupiah } from '../utils/format'
 import StarRating from './StarRating'
@@ -13,51 +12,50 @@ export default function ProductCard({ product }) {
     : null
 
   return (
-    <article className="card product-card">
+    <article className="gs-product-card">
       <Link
         to={`/products/${id}`}
-        className="product-card-image-link"
+        className="gs-product-image-link"
+        aria-label={`Lihat ${name}`}
       >
-        {imageSrc ? (
-          <div className="product-image-frame">
-            <img
-              src={imageSrc}
-              alt={name}
-              className="product-card-image"
-            />
-          </div>
-        ) : (
-          <div className="product-card-image-placeholder">
-            Gambar tidak tersedia
-          </div>
-        )}
+        <div className="gs-product-image">
+          {imageSrc ? (
+            <img src={imageSrc} alt={name} loading="lazy" />
+          ) : (
+            <div className="gs-product-no-image">
+              <span>GOODSPACE</span>
+              <small>Image unavailable</small>
+            </div>
+          )}
+
+          <span className="gs-product-view">Lihat detail ↗</span>
+        </div>
       </Link>
 
-      <div className="product-card-content">
-        <h3>
-          <Link to={`/products/${id}`}>
-            {name}
-          </Link>
-        </h3>
+      <div className="gs-product-info">
+        <div className="gs-product-name-row">
+          <h3>
+            <Link to={`/products/${id}`}>{name}</Link>
+          </h3>
+          <span className="gs-product-stock">
+            {Number(stock) > 0 ? 'Tersedia' : 'Habis'}
+          </span>
+        </div>
 
-        <p className="price">
+        <p className="gs-product-price">
           {formatRupiah(price)}
         </p>
 
-        <p className="muted">
-          Stok: {stock}
-        </p>
-
-        {rating ? (
-          <StarRating
-            average={rating.average_rating}
-            total={rating.total_reviews}
-          />
-        ) : (
-          <span className="muted">
-            Rating tidak tersedia
-          </span>
-        )}
+        <div className="gs-product-rating">
+          {rating ? (
+            <StarRating
+              average={rating.average_rating}
+              total={rating.total_reviews}
+            />
+          ) : (
+            <span>Belum ada ulasan</span>
+          )}
+        </div>
       </div>
     </article>
   )
