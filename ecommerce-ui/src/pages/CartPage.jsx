@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
 import { getCartDetail } from '../api/aggregate'
 import { clearCart, removeCartItem, updateCartItem } from '../api/cartApi'
 import { createOrder } from '../api/orderApi'
@@ -8,7 +9,10 @@ import AsyncView from '../components/AsyncView'
 import { useAsync } from '../hooks/useAsync'
 import { describeError, formatRupiah } from '../utils/format'
 
-export default function CartPage({ userId }) {
+export default function CartPage() {
+  const { user } = useAuth()
+  const userId = user.id
+
   const navigate = useNavigate()
   const [checkoutLoading, setCheckoutLoading] = useState(false)
 

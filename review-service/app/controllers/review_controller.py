@@ -1,8 +1,4 @@
 
-# app/controllers/review_controller.py
-# Lapisan controller: memvalidasi input, memanggil service, membentuk response JSON,
-# dan menangkap error lewat try except. Tidak ada query atau aturan bisnis di sini.
-
 import traceback
 
 from flask import current_app, jsonify, request
@@ -14,36 +10,76 @@ from app.exceptions import (
     ReviewNotFoundError,
     ValidationError,
 )
-from app.schemas.review_schema import validate_create_review, validate_update_review
+from app.schemas.review_schema import (
+    validate_create_review,
+    validate_update_review,
+)
 from app.services import review_service
 
 
-# GET /reviews/product/<product_id>
+def _get_authenticated_identity():
+    user_id = request.headers.get("X-User-Id")
+    user_name = request.headers.get("X-User-Name", "").strip()
+
+    try:
+        user_id = int(user_id)
+    except (TypeError, ValueError):
+        return None
+
+    if user_id < 1 or not user_name:
+        return None
+
+    return {
+        "user_id": user_id,
+        "user_name": user_name,
+    }
+
+
 def list_by_product(product_id):
     try:
         data = review_service.get_product_reviews(product_id)
-        return jsonify({"message": "Berhasil mengambil review produk", "data": data})
+        return jsonify({
+            "message": "Berhasil mengambil review produk",
+            "data": data,
+        })
     except Exception as error:
         return _error_response(error, "mengambil review produk")
 
 
-# GET /reviews/<review_id>
 def show(review_id):
     try:
         review = review_service.get_review(review_id)
-        return jsonify({"message": "Berhasil mengambil review", "data": review})
+        return jsonify({
+            "message": "Berhasil mengambil review",
+            "data": review,
+        })
     except ReviewNotFoundError as error:
         return jsonify({"message": str(error)}), 404
     except Exception as error:
         return _error_response(error, "mengambil review")
 
 
-# POST /reviews
 def store():
     try:
+        identity = _get_authenticated_identity()
+
+        if identity is None:
+            return jsonify({
+                "message": "Identitas pengguna tidak valid",
+            }), 401
+
         data = validate_create_review(request.get_json(silent=True))
+
+        # Identitas diambil dari Gateway, bukan dari body frontend.
+        data.update(identity)
+
         review = review_service.create_review(data)
-        return jsonify({"message": "Review berhasil dibuat", "data": review}), 201
+
+        return jsonify({
+            "message": "Review berhasil dibuat",
+            "data": review,
+        }), 201
+
     except ValidationError as error:
         return _validation_response(error)
     except ProductNotFoundError as error:
@@ -59,12 +95,15 @@ def store():
         return _error_response(error, "membuat review")
 
 
-# PUT /reviews/<review_id>
 def update(review_id):
     try:
         data = validate_update_review(request.get_json(silent=True))
         review = review_service.update_review(review_id, data)
-        return jsonify({"message": "Review berhasil diperbarui", "data": review})
+
+        return jsonify({
+            "message": "Review berhasil diperbarui",
+            "data": review,
+        })
     except ValidationError as error:
         return _validation_response(error)
     except ReviewNotFoundError as error:
@@ -73,33 +112,35 @@ def update(review_id):
         return _error_response(error, "memperbarui review")
 
 
-# DELETE /reviews/<review_id>
 def destroy(review_id):
     try:
-        user_id = request.args.get("user_id", type=int)
-        if user_id is None or user_id < 1:
-            raise ValidationError({
-                "user_id": [
-                    "Field user_id harus berupa angka bulat minimal 1"
-                ]
-            })
+        identity = _get_authenticated_identity()
 
-        review_service.delete_review(review_id, user_id)
+        if identity is None:
+            return jsonify({
+                "message": "Identitas pengguna tidak valid",
+            }), 401
+
+        review_service.delete_review(
+            review_id,
+            identity["user_id"],
+        )
+
         return jsonify({"message": "Review berhasil dihapus"})
-    except ValidationError as error:
-        return _validation_response(error)
+
     except ReviewNotFoundError as error:
         return jsonify({"message": str(error)}), 404
     except Exception as error:
         return _error_response(error, "menghapus review")
 
 
-# 422: data dari client tidak valid.
 def _validation_response(error):
-    return jsonify({"message": str(error), "errors": error.errors}), 422
+    return jsonify({
+        "message": str(error),
+        "errors": error.errors,
+    }), 422
 
 
-# 503: product-service yang dibutuhkan sedang bermasalah.
 def _unavailable_response(error):
     current_app.logger.warning(
         "Product service bermasalah: %s (penyebab: %s)",
@@ -107,15 +148,19 @@ def _unavailable_response(error):
         error.__cause__,
     )
 
-    body = {"message": "Product service tidak dapat dihubungi, coba lagi nanti"}
+    body = {
+        "message": "Product service tidak dapat dihubungi, coba lagi nanti"
+    }
+
     if current_app.debug:
         body["error"] = str(error)
-        body["cause"] = str(error.__cause__) if error.__cause__ else None
+        body["cause"] = (
+            str(error.__cause__) if error.__cause__ else None
+        )
 
     return jsonify(body), 503
 
 
-# Menangani error tak terduga.
 def _error_response(error, action):
     current_app.logger.exception("Gagal %s", action)
 

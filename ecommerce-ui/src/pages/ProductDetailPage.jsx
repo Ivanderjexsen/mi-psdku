@@ -1,6 +1,7 @@
 
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
 import { getProductDetail } from '../api/aggregate'
 import { addToCart } from '../api/cartApi'
 import { deleteReview } from '../api/reviewApi'
@@ -10,8 +11,13 @@ import StarRating from '../components/StarRating'
 import { useAsync } from '../hooks/useAsync'
 import { describeError, formatRupiah } from '../utils/format'
 
-export default function ProductDetailPage({ userId }) {
+export default function ProductDetailPage() {
   const { id } = useParams()
+  const { user } = useAuth()
+  const userId = user?.id
+
+  const navigate = useNavigate()
+  const location = useLocation()
 
   const { loading, data, error, reload } = useAsync(
     () => getProductDetail(id),
@@ -69,6 +75,13 @@ export default function ProductDetailPage({ userId }) {
   }
 
   async function handleAddToCart() {
+    if (!user) {
+      navigate('/login', {
+        state: { from: location.pathname },
+      })
+      return
+    }
+
     const stock = Number(data?.product?.stock) || 0
     const amount = Math.min(
       stock,
@@ -127,7 +140,6 @@ export default function ProductDetailPage({ userId }) {
 
   return (
     <section className="product-detail-page">
-      {/* Pop-up berhasil menambahkan produk ke keranjang */}
       {showSuccess && (
         <div className="cart-success-popup" role="status">
           <span className="success-icon">✓</span>
@@ -150,7 +162,6 @@ export default function ProductDetailPage({ userId }) {
         </div>
       )}
 
-      {/* Pop-up berhasil menambahkan ulasan */}
       {showReviewSuccess && (
         <div className="cart-success-popup review-success-popup" role="status">
           <span className="success-icon">✓</span>
@@ -284,47 +295,63 @@ export default function ProductDetailPage({ userId }) {
             )}
 
             {data.reviews?.reviews?.length ? (
-              data.reviews.reviews.map((review) => (
-                <article className="review" key={review.id}>
-                  <div className="review-header">
-                    <StarRating
-                      average={review.rating}
-                      total={1}
-                      compact
-                    />
-                    {Number(review.user_id) === Number(userId) && (
-                      <button
-                        type="button"
-                        className="review-delete"
-                        onClick={() => handleDeleteReview(review)}
-                        disabled={Boolean(deletingReviewId)}
-                        aria-label={`Hapus ulasan User ${review.user_id}`}
-                      >
-                        {deletingReviewId === review.id
-                          ? 'Menghapus...'
-                          : 'Hapus'}
-                      </button>
-                    )}
-                  </div>
+              data.reviews.reviews.map((review) => {
+                const reviewerName =
+                  review.user_name || `User ${review.user_id}`
 
-                  <p>{review.comment}</p>
+                return (
+                  <article className="review" key={review.id}>
+                    <div className="review-header">
+                      <StarRating
+                        average={review.rating}
+                        total={1}
+                        compact
+                      />
 
-                  <small className="muted">
-                    User {review.user_id}
-                  </small>
-                </article>
-              ))
+                      {userId &&
+                        Number(review.user_id) === Number(userId) && (
+                          <button
+                            type="button"
+                            className="review-delete"
+                            onClick={() => handleDeleteReview(review)}
+                            disabled={Boolean(deletingReviewId)}
+                            aria-label={`Hapus ulasan ${reviewerName}`}
+                          >
+                            {deletingReviewId === review.id
+                              ? 'Menghapus...'
+                              : 'Hapus'}
+                          </button>
+                        )}
+                    </div>
+
+                    <p>{review.comment}</p>
+
+                    <small className="muted">
+                      {reviewerName}
+                    </small>
+                  </article>
+                )
+              })
             ) : (
               <p className="muted">
                 Belum ada ulasan.
               </p>
             )}
 
-            <ReviewForm
-              productId={Number(id)}
-              userId={userId}
-              onCreated={handleReviewCreated}
-            />
+            {user ? (
+              <ReviewForm
+                productId={Number(id)}
+                onCreated={handleReviewCreated}
+              />
+            ) : (
+              <p className="muted">
+                Silakan{' '}
+                <Link to="/login" state={{ from: location.pathname }}>
+                  login
+                </Link>{' '}
+                untuk menulis ulasan.
+              </p>
+            )}
           </>
         )}
       </AsyncView>

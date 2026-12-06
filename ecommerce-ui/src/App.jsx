@@ -1,74 +1,70 @@
 
-// Kerangka aplikasi: navigasi, pemilih user,
-// dan peta halaman (routes).
-
-import { useState } from 'react'
 import { Route, Routes } from 'react-router-dom'
 
 import Navbar from './components/Navbar'
+import RequireAuth from './components/RequireAuth'
+
+import AuthProvider from './auth/AuthProvider'
+import { useAuth } from './auth/AuthContext'
 
 import ProductListPage from './pages/ProductListPage'
 import ProductDetailPage from './pages/ProductDetailPage'
 import CartPage from './pages/CartPage'
 import OrderHistoryPage from './pages/OrderHistoryPage'
 import OrderDetailPage from './pages/OrderDetailPage'
+import LoginPage from './pages/LoginPage'
 
 const CURRENT_YEAR = new Date().getFullYear()
 
-export default function App() {
-  // User aktif disimpan di localStorage.
-  const [userId, setUserId] = useState(
-    () => Number(localStorage.getItem('userId')) || 1,
-  )
-
-  // Mengubah user aktif.
-  function changeUser(value) {
-    setUserId(value)
-    localStorage.setItem('userId', String(value))
-  }
+function AppContent() {
+  const { user } = useAuth()
+  const userId = user?.id || 1
 
   return (
     <>
-      {/* Navigasi utama */}
       <Navbar
         userId={userId}
-        onUserChange={changeUser}
+        onUserChange={() => {}}
       />
 
-      {/* Konten halaman */}
       <main className="container app-main">
         <Routes>
-          {/* Halaman daftar produk */}
-          <Route
-            path="/"
-            element={<ProductListPage />}
-          />
-
-          {/* Halaman detail produk */}
+          {/* Halaman publik */}
+          <Route path="/" element={<ProductListPage />} />
           <Route
             path="/products/:id"
             element={<ProductDetailPage userId={userId} />}
           />
+          <Route path="/login" element={<LoginPage />} />
 
-          {/* Halaman keranjang belanja */}
+          {/* Halaman yang wajib login */}
           <Route
             path="/cart"
-            element={<CartPage userId={userId} />}
+            element={
+              <RequireAuth>
+                <CartPage userId={userId} />
+              </RequireAuth>
+            }
           />
 
-          {/* Halaman riwayat pesanan */}
           <Route
             path="/orders"
-            element={<OrderHistoryPage userId={userId} />}
+            element={
+              <RequireAuth>
+                <OrderHistoryPage userId={userId} />
+              </RequireAuth>
+            }
           />
 
-          {/* Halaman detail pesanan */}
           <Route
             path="/orders/:id"
-            element={<OrderDetailPage />}
+            element={
+              <RequireAuth>
+                <OrderDetailPage />
+              </RequireAuth>
+            }
           />
 
-          {/* Halaman tidak ditemukan */}
           <Route
             path="*"
             element={<p>Halaman tidak ditemukan.</p>}
@@ -76,7 +72,6 @@ export default function App() {
         </Routes>
       </main>
 
-      {/* Footer */}
       <footer className="site-footer">
         <div className="site-footer-inner">
           <div>
@@ -92,5 +87,13 @@ export default function App() {
         </div>
       </footer>
     </>
+  )
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
   )
 }

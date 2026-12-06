@@ -4,6 +4,7 @@ const productRoutes = require('./routes/productRoutes');
 
 const app = express();
 
+
 app.use(cors());
 app.use(express.json({ limit: '2mb' }));
 

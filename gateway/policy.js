@@ -7,33 +7,31 @@ const WRITE = ['POST', 'PUT', 'PATCH', 'DELETE']
 
 const ALL = [...READ, ...WRITE]
 
-// Aturan akses. Dibaca dari atas ke bawah, aturan pertama yang cocok dipakai.
-// access: 'public' = siapa saja, 'login' = harus login, 'admin' = harus admin
-// ownerInPath / ownerInBody = user_id di request harus sama dengan user yang login
+// Aturan akses. Dibaca dari atas ke bawah.
 const rules = [
-
-    // Siapa saja boleh membaca katalog dan review
+    // Katalog dan review bisa dibaca siapa saja.
     { methods: READ, path: /^\/products(\/\d+)?$/, access: 'public' },
     { methods: READ, path: /^\/catalog$/, access: 'public' },
     { methods: READ, path: /^\/reviews\/product\/\d+$/, access: 'public' },
 
-    // Mengubah produk khusus admin
+    // Mengubah produk hanya untuk admin.
     { methods: WRITE, path: /^\/products(\/\d+)?$/, access: 'admin' },
 
-    // Harus login, dan datanya harus milik sendiri
-    { methods: ['POST'], path: /^\/reviews$/, access: 'login', ownerInBody: 'user_id' },
+    // Membuat review cukup dengan login.
+    // Identitas pengguna diambil dari header Gateway.
+    { methods: ['POST'], path: /^\/reviews$/, access: 'login' },
+
+    // Keranjang dan pesanan.
     { methods: ['POST'], path: /^\/carts$/, access: 'login', ownerInBody: 'user_id' },
     { methods: ALL, path: /^\/carts\/(\d+)$/, access: 'login', ownerInPath: 1 },
     { methods: ['POST'], path: /^\/orders$/, access: 'login', ownerInBody: 'user_id' },
-
     { methods: READ, path: /^\/orders\/user\/(\d+)$/, access: 'login', ownerInPath: 1 },
 
-    // Harus login saja. Pemilik datanya hanya bisa diperiksa oleh service.
+    // Pemeriksaan kepemilikan dilakukan oleh service.
     { methods: ALL, path: /^\/carts\/items\/\d+$/, access: 'login' },
     { methods: ALL, path: /^\/orders\/\d+(\/pay)?$/, access: 'login' },
 ]
 
-// Membaca body JSON, hanya untuk request yang memang perlu diperiksa isinya.
 const parseJson = express.json({ limit: '100kb' })
 
 const readBody = (req, res) => {
@@ -62,7 +60,6 @@ export async function authorize(req, res, next) {
         return match !== null
     })
 
-    // Tidak ada aturan yang cocok: tolak.
     if (!rule) {
         return res.status(404).json({ message: 'Rute tidak ditemukan' })
     }
@@ -77,7 +74,6 @@ export async function authorize(req, res, next) {
         })
     }
 
-    // Admin boleh mengakses data siapa pun. User biasa hanya data miliknya.
     if (req.user.role !== 'admin' && (rule.ownerInPath || rule.ownerInBody)) {
         let ownerId
 

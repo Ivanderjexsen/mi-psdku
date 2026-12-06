@@ -1,16 +1,9 @@
-# app/schemas/review_schema.py
-# Lapisan validasi request: memeriksa data kiriman client sebelum
-# masuk ke service.
-# Kalau ada yang salah, dilempar ValidationError berisi semua
-# kesalahannya sekaligus.
 
 from app.exceptions import ValidationError
 
 MAX_COMMENT_LENGTH = 1000
 
 
-# Di Python, True dan False ternyata turunan int, jadi harus
-# dikecualikan secara eksplisit.
 def _is_int(value):
     return isinstance(value, int) and not isinstance(value, bool)
 
@@ -29,7 +22,8 @@ def _comment_error(value):
     return None
 
 
-# Aturan untuk POST /reviews. Balikin data bersih yang siap dipakai service.
+# Identitas user tidak diambil dari body.
+# user_id dan name akan diberikan controller dari header Gateway.
 def validate_create_review(payload):
     if not isinstance(payload, dict):
         raise ValidationError({
@@ -38,14 +32,14 @@ def validate_create_review(payload):
 
     errors = {}
 
-    for field in ("product_id", "user_id"):
-        value = payload.get(field)
-        if value is None:
-            errors[field] = [f"Field {field} wajib diisi"]
-        elif not _is_int(value) or value < 1:
-            errors[field] = [
-                f"Field {field} harus berupa angka bulat minimal 1"
-            ]
+    product_id = payload.get("product_id")
+
+    if product_id is None:
+        errors["product_id"] = ["Field product_id wajib diisi"]
+    elif not _is_int(product_id) or product_id < 1:
+        errors["product_id"] = [
+            "Field product_id harus berupa angka bulat minimal 1"
+        ]
 
     if payload.get("rating") is None:
         errors["rating"] = ["Field rating wajib diisi"]
@@ -53,6 +47,7 @@ def validate_create_review(payload):
         errors["rating"] = [_rating_error(payload["rating"])]
 
     comment = payload.get("comment", "")
+
     if _comment_error(comment):
         errors["comment"] = [_comment_error(comment)]
 
@@ -60,15 +55,12 @@ def validate_create_review(payload):
         raise ValidationError(errors)
 
     return {
-        "product_id": payload["product_id"],
-        "user_id": payload["user_id"],
+        "product_id": product_id,
         "rating": payload["rating"],
         "comment": comment,
     }
 
 
-# Aturan untuk PUT /reviews/<id>. Hanya rating dan comment yang
-# boleh diubah, dan minimal salah satunya harus dikirim.
 def validate_update_review(payload):
     if not isinstance(payload, dict):
         raise ValidationError({

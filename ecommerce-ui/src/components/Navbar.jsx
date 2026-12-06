@@ -1,6 +1,6 @@
-import { Link, NavLink } from 'react-router-dom'
 
-const USERS = [1, 2, 3, 4, 5]
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
 
 function SearchIcon() {
   return (
@@ -21,7 +21,15 @@ function CartIcon() {
   )
 }
 
-export default function Navbar({ userId, onUserChange }) {
+export default function Navbar() {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+
+  function handleLogout() {
+    logout()
+    navigate('/', { replace: true })
+  }
+
   return (
     <header className="gs-navbar">
       <div className="gs-navbar-inner">
@@ -33,9 +41,11 @@ export default function Navbar({ userId, onUserChange }) {
           <NavLink to="/" end className="gs-nav-link">
             Beranda
           </NavLink>
+
           <a href="/#produk" className="gs-nav-link">
             Produk
           </a>
+
           <NavLink to="/orders" className="gs-nav-link">
             Pesanan
           </NavLink>
@@ -50,20 +60,28 @@ export default function Navbar({ userId, onUserChange }) {
             <SearchIcon />
           </a>
 
-          <label className="gs-user-select">
-            <span>User</span>
-            <select
-              value={userId}
-              onChange={(event) => onUserChange(Number(event.target.value))}
-              aria-label="Pilih pengguna"
-            >
-              {USERS.map((id) => (
-                <option key={id} value={id}>
-                  {id}
-                </option>
-              ))}
-            </select>
-          </label>
+          {user ? (
+            <div className="gs-auth-user">
+              <span className="gs-auth-name">
+                {user.name}
+                {user.role === 'admin' && (
+                  <span className="gs-auth-role">Admin</span>
+                )}
+              </span>
+
+              <button
+                type="button"
+                className="gs-logout-button"
+                onClick={handleLogout}
+              >
+                Keluar
+              </button>
+            </div>
+          ) : (
+            <Link to="/login" className="gs-login-link">
+              Masuk
+            </Link>
+          )}
 
           <NavLink
             to="/cart"

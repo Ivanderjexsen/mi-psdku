@@ -100,14 +100,26 @@ export function authenticate(req, res, next) {
 }
 
 // Jawaban 401 untuk request yang butuh login tetapi belum punya token yang sah.
+// Jawaban 401 untuk request yang butuh login tetapi belum punya token yang sah.
 export function rejectUnauthenticated(req, res) {
     const messages = {
         expired: 'Sesi sudah berakhir, silakan login lagi',
         invalid: 'Token tidak valid',
     }
 
+    const codes = {
+        expired: 'TOKEN_EXPIRED',
+        invalid: 'TOKEN_INVALID',
+    }
+
+    const errorType = req.authError
+    const message = messages[errorType] ?? 'Silakan login terlebih dahulu'
+
     res
         .set('WWW-Authenticate', 'Bearer')
         .status(401)
-        .json({ message: messages[req.authError] ?? 'Silakan login terlebih dahulu' })
+        .json({
+            message,
+            code: codes[errorType] ?? 'UNAUTHENTICATED',
+        })
 }

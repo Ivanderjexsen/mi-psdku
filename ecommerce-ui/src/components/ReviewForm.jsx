@@ -1,9 +1,12 @@
 
 import { useState } from 'react'
+import { useAuth } from '../auth/AuthContext'
 import { createReview } from '../api/reviewApi'
 import { describeError } from '../utils/format'
 
-export default function ReviewForm({ productId, userId, onCreated }) {
+export default function ReviewForm({ productId, onCreated }) {
+  const { user } = useAuth()
+
   const [rating, setRating] = useState(5)
   const [hoverRating, setHoverRating] = useState(0)
   const [comment, setComment] = useState('')
@@ -21,7 +24,6 @@ export default function ReviewForm({ productId, userId, onCreated }) {
     try {
       await createReview({
         productId,
-        userId,
         rating,
         comment,
       })
@@ -40,7 +42,7 @@ export default function ReviewForm({ productId, userId, onCreated }) {
 
   return (
     <form className="form gs-review-form" onSubmit={handleSubmit}>
-      <h3>Tulis Ulasan</h3>
+      <h3>Tulis Ulasan sebagai {user?.name || 'Pengguna'}</h3>
 
       <div className="gs-rating-field">
         <span className="gs-rating-label">Rating</span>
